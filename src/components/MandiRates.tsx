@@ -1,14 +1,18 @@
 import { TrendingUp, TrendingDown, Minus, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
-import { mandiRates, crops } from '@/data/mockData';
+import { crops } from '@/data/mockData';
 import { MandiRate } from '@/types';
 import { Button } from './ui/button';
+import { useMandiRates } from '@/hooks/useMandiRates';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const MandiRates = () => {
+  const { t, language } = useLanguage();
+  const { rates, isRefreshing, lastRefreshTime, refreshRates } = useMandiRates();
   const [selectedCrop, setSelectedCrop] = useState<string>('all');
   const [selectedProvince, setSelectedProvince] = useState<string>('all');
 
-  const filteredRates = mandiRates.filter((rate) => {
+  const filteredRates = rates.filter((rate) => {
     const cropMatch = selectedCrop === 'all' || rate.crop === selectedCrop;
     const provinceMatch = selectedProvince === 'all' || rate.province === selectedProvince;
     return cropMatch && provinceMatch;
@@ -41,6 +45,14 @@ const MandiRates = () => {
     return date.toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit' });
   };
 
+  const getCropName = (cropName: string) => {
+    if (language === 'ur') {
+      const cropData = crops.find(c => c.name === cropName);
+      return cropData?.urduName || cropName;
+    }
+    return cropName;
+  };
+
   return (
     <section id="rates" className="py-12 md:py-16 bg-muted/30">
       <div className="container">
@@ -48,15 +60,24 @@ const MandiRates = () => {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
           <div>
             <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
-              📊 Today's Mandi Rates
+              📊 {t('rates.title')}
             </h2>
             <p className="text-muted-foreground">
-              Official Sarkari prices • Updated every hour
+              {t('rates.subtitle')}
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {t('rates.lastRefresh')}: {lastRefreshTime.toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit' })}
             </p>
           </div>
-          <Button variant="outline" size="sm" className="w-fit">
-            <RefreshCw className="w-4 h-4 mr-2" />
-            Refresh
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="w-fit"
+            onClick={refreshRates}
+            disabled={isRefreshing}
+          >
+            <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+            {isRefreshing ? t('rates.refreshing') : t('rates.refresh')}
           </Button>
         </div>
 
@@ -72,7 +93,7 @@ const MandiRates = () => {
                   : 'bg-card text-foreground hover:bg-muted'
               }`}
             >
-              All Crops
+              {t('rates.allCrops')}
             </button>
             {crops.slice(0, 5).map((crop) => (
               <button
@@ -84,7 +105,7 @@ const MandiRates = () => {
                     : 'bg-card text-foreground hover:bg-muted'
                 }`}
               >
-                {crop.icon} {crop.name}
+                {crop.icon} {language === 'ur' ? crop.urduName : crop.name}
               </button>
             ))}
           </div>
@@ -100,7 +121,7 @@ const MandiRates = () => {
                 : 'bg-card text-foreground hover:bg-muted border border-border'
             }`}
           >
-            All Provinces
+            {t('rates.allProvinces')}
           </button>
           <button
             onClick={() => setSelectedProvince('Punjab')}
@@ -110,7 +131,7 @@ const MandiRates = () => {
                 : 'bg-card text-foreground hover:bg-muted border border-border'
             }`}
           >
-            Punjab
+            {language === 'ur' ? 'پنجاب' : 'Punjab'}
           </button>
           <button
             onClick={() => setSelectedProvince('Sindh')}
@@ -120,7 +141,7 @@ const MandiRates = () => {
                 : 'bg-card text-foreground hover:bg-muted border border-border'
             }`}
           >
-            Sindh
+            {language === 'ur' ? 'سندھ' : 'Sindh'}
           </button>
         </div>
 
@@ -137,10 +158,10 @@ const MandiRates = () => {
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-xl">{cropData?.icon}</span>
-                      <span className="font-bold text-foreground">{rate.crop}</span>
+                      <span className="font-bold text-foreground">{getCropName(rate.crop)}</span>
                     </div>
                     <div className="text-sm text-muted-foreground mt-1">
-                      {rate.city}, {rate.province}
+                      {rate.city}, {language === 'ur' ? (rate.province === 'Punjab' ? 'پنجاب' : 'سندھ') : rate.province}
                     </div>
                   </div>
                   <div className={`flex items-center gap-1 ${getTrendColor(rate.trend)}`}>
@@ -150,7 +171,7 @@ const MandiRates = () => {
                 </div>
 
                 <div className="bg-muted/50 rounded-lg p-3">
-                  <div className="text-xs text-muted-foreground mb-1">Price Range</div>
+                  <div className="text-xs text-muted-foreground mb-1">{t('rates.priceRange')}</div>
                   <div className="flex items-baseline gap-2">
                     <span className="text-2xl font-bold text-primary">
                       Rs {rate.minRate.toLocaleString()}
@@ -164,7 +185,7 @@ const MandiRates = () => {
                 </div>
 
                 <div className="mt-3 text-xs text-muted-foreground flex items-center gap-1">
-                  <span>Updated at {formatTime(rate.lastUpdated)}</span>
+                  <span>{t('rates.updatedAt')} {formatTime(rate.lastUpdated)}</span>
                 </div>
               </div>
             );
@@ -173,7 +194,7 @@ const MandiRates = () => {
 
         {filteredRates.length === 0 && (
           <div className="text-center py-12 text-muted-foreground">
-            No rates found for selected filters.
+            {t('rates.noResults')}
           </div>
         )}
       </div>

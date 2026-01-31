@@ -1,16 +1,19 @@
-import { Phone, MapPin, Star, Clock } from 'lucide-react';
+import { Phone, MapPin, Clock } from 'lucide-react';
 import { farmerStocks, crops } from '@/data/mockData';
 import { Button } from './ui/button';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const AvailableStocks = () => {
+  const { t, language } = useLanguage();
+
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
     const diffHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
     
-    if (diffHours < 1) return 'Just now';
-    if (diffHours < 24) return `${diffHours}h ago`;
-    return `${Math.floor(diffHours / 24)}d ago`;
+    if (diffHours < 1) return language === 'ur' ? 'ابھی' : 'Just now';
+    if (diffHours < 24) return `${diffHours}${language === 'ur' ? ' گھنٹے پہلے' : 'h ago'}`;
+    return `${Math.floor(diffHours / 24)}${language === 'ur' ? ' دن پہلے' : 'd ago'}`;
   };
 
   const getQualityBadge = (quality: 'A' | 'B' | 'C') => {
@@ -22,22 +25,37 @@ const AvailableStocks = () => {
     return styles[quality];
   };
 
+  const getCropName = (cropName: string) => {
+    if (language === 'ur') {
+      const cropData = crops.find(c => c.name === cropName);
+      return cropData?.urduName || cropName;
+    }
+    return cropName;
+  };
+
+  // Get all listings (mock + user listings from localStorage)
+  const allListings = [...farmerStocks];
+  try {
+    const userListings = JSON.parse(localStorage.getItem('kisanmandi-all-listings') || '[]');
+    allListings.push(...userListings);
+  } catch (e) {}
+
   return (
     <section id="stocks" className="py-12 md:py-16">
       <div className="container">
         {/* Header */}
         <div className="text-center mb-10">
           <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
-            📦 Available Farmer Stock
+            📦 {t('stocks.title')}
           </h2>
           <p className="text-muted-foreground max-w-xl mx-auto">
-            Fresh crops directly from farmers. Contact them to buy wholesale – no middlemen!
+            {t('stocks.subtitle')}
           </p>
         </div>
 
         {/* Stocks Grid */}
         <div className="grid gap-4 md:grid-cols-2">
-          {farmerStocks.filter(s => s.available).map((stock) => {
+          {allListings.filter(s => s.available).map((stock) => {
             const cropData = crops.find((c) => c.name === stock.crop);
             return (
               <div
@@ -49,10 +67,10 @@ const AvailableStocks = () => {
                   <div className="flex items-center gap-3">
                     <div className="text-3xl">{cropData?.icon}</div>
                     <div>
-                      <h3 className="font-bold text-lg text-foreground">{stock.crop}</h3>
+                      <h3 className="font-bold text-lg text-foreground">{getCropName(stock.crop)}</h3>
                       <div className="flex items-center gap-2 mt-1">
                         <span className={`px-2 py-0.5 text-xs font-medium rounded-full border ${getQualityBadge(stock.quality)}`}>
-                          Grade {stock.quality}
+                          {t('stocks.grade')} {stock.quality}
                         </span>
                         <span className="text-xs text-muted-foreground flex items-center gap-1">
                           <Clock className="w-3 h-3" />
@@ -73,13 +91,13 @@ const AvailableStocks = () => {
                 <div className="bg-muted/50 rounded-lg p-3 mb-4">
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>
-                      <div className="text-muted-foreground text-xs mb-1">Quantity</div>
+                      <div className="text-muted-foreground text-xs mb-1">{t('stocks.quantity')}</div>
                       <div className="font-semibold text-foreground">
                         {stock.quantity} {stock.unit}
                       </div>
                     </div>
                     <div>
-                      <div className="text-muted-foreground text-xs mb-1">Total Value</div>
+                      <div className="text-muted-foreground text-xs mb-1">{t('stocks.totalValue')}</div>
                       <div className="font-semibold text-foreground">
                         Rs {(stock.quantity * stock.expectedPrice).toLocaleString()}
                       </div>
@@ -99,7 +117,7 @@ const AvailableStocks = () => {
                   <Button variant="success" size="sm" asChild>
                     <a href={`tel:${stock.phone}`} className="flex items-center gap-2">
                       <Phone className="w-4 h-4" />
-                      Call Now
+                      {t('stocks.callNow')}
                     </a>
                   </Button>
                 </div>
@@ -110,9 +128,9 @@ const AvailableStocks = () => {
 
         {/* CTA */}
         <div className="text-center mt-10">
-          <p className="text-muted-foreground mb-4">Are you a farmer with crops to sell?</p>
+          <p className="text-muted-foreground mb-4">{t('stocks.farmerCTA')}</p>
           <Button variant="hero" size="lg" asChild>
-            <a href="#sell">List Your Stock – It's Free!</a>
+            <a href="#sell">{t('stocks.listFree')}</a>
           </Button>
         </div>
       </div>
